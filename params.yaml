@@ -1,0 +1,246 @@
+# =====================================================================
+# params.yaml - every assumption in ONE place.
+#
+# Each parameter has three values:
+#   pess = pessimistic (the WORSE case for the program's results)
+#   base = base case
+#   opt  = optimistic (the BETTER case)
+#
+# source: where the number comes from.
+#   PRD         = fixed by the PRD document
+#   SURVEY-TODO = replace with your own survey / observation (Tier 2)
+#   ASSUMPTION  = a guess, will be recalibrated after the pilot (Tier 3)
+#
+# VERSION: 18 bulan (Ops 1) - POTENSI PENUH RePorsi (pasar nyata sekitar ULM Banjarmasin,
+#          tidak dibatasi skala proposal). Versi skala proposal: params_proposal.yaml
+# ALL VALUES BELOW ARE PLACEHOLDERS until replaced. Label results as
+# "projected" in the PRD.
+# =====================================================================
+
+horizon_months: 12     # forecast length: t=1..12 = 12 bulan Deployment (29 Des 2025 - 28 Des 2026)
+extension_months: 24   # proyeksi lanjutan ILUSTRATIF pasca-proyek (t=13..36) dengan biaya keberlanjutan minimum
+pilot_umkm_max: null   # POTENSI PENUH: tidak dibatasi (versi proposal: 2)
+operating_days: 26        # days per month a UMKM sells surplus
+
+params:
+  # ---------- Supply side (UMKM) ----------
+  surplus_portions:          # S: leftover portions listed per UMKM per day
+    pess: 5
+    base: 8
+    opt: 12
+    source: SURVEY-TODO
+  price:                     # P: normal price per portion (Rp)
+    pess: 12000
+    base: 15000
+    opt: 18000
+    source: SURVEY-TODO
+  cost_ratio:                # C/P: production cost as share of normal price
+    pess: 0.55
+    base: 0.50
+    opt: 0.45
+    source: SURVEY-TODO
+  discount:                  # d: discount given to students (PRD says 40-50%)
+    pess: 0.40
+    base: 0.45
+    opt: 0.50
+    source: PRD
+  umkm_max:                  # M_max: active partner UMKM at saturation (POTENSI PENUH)
+    pess: 20                 # proposal scale was 6 / 10 / 20 (limited by team & field budget)
+    base: 40
+    opt: 80
+    source: "ASSUMPTION; Banjarmasin 28.000+ UMKM (Antara Kalsel), 59.193 ber-NIB (2026)"
+
+  # ---------- Demand side (students) ----------
+  students_in_radius:        # N: students within ~2 km of partners (POTENSI PENUH)
+    pess: 10000              # proposal scale was 3.000 / 5.000 / 8.000
+    base: 15000              # ULM 30.379 mahasiswa (2023), +/- separuh di kampus Banjarmasin
+    opt: 20000               # + kampus lain di sekitar Kayutangi
+    source: "ULM 30.379 mahasiswa (Antara Kalsel 2023); pembagian kampus = ASSUMPTION"
+  adoption_max:              # a_max: share of N that become active users at saturation
+    pess: 0.03
+    base: 0.06
+    opt: 0.10
+    source: ASSUMPTION
+  orders_per_user_month:     # n: orders per active user per month (at reference discount)
+    pess: 3
+    base: 5
+    opt: 8
+    source: ASSUMPTION
+  elasticity:                # eps: how strongly demand reacts to the discount
+    pess: 0.5
+    base: 1.0
+    opt: 1.5
+    source: ASSUMPTION
+  discount_ref: 0.45         # d at which orders_per_user_month was measured (fixed)
+
+  # ---------- Reliability (FR-06) ----------
+  no_show:                   # theta: share of reserved orders that expire (not picked up)
+    pess: 0.20
+    base: 0.10
+    opt: 0.05
+    source: ASSUMPTION
+  seller_cancel:             # c: share cancelled by the seller (food gone / unfit)
+    pess: 0.08
+    base: 0.04
+    opt: 0.02
+    source: ASSUMPTION
+
+  # ---------- RISK PARAMETERS (technical / operational / project) ----------
+  # These make the forecast "risk-adjusted". Setting them to the ideal values
+  # (availability 1, rates 0, delay 0, overrun 1) gives a risk-free forecast.
+  # --- Technical ---
+  app_availability:          # share of demand that can reach the app: uptime (NFR-04, >=90%)
+    pess: 0.90               # and catalog speed (NFR-01); the rest is lost demand
+    base: 0.96
+    opt: 0.99
+    source: PRD              # pess = PRD minimum; base/opt = ASSUMPTION
+  txn_failure:               # share of pickups lost to network failure at the cashier (NFR-05)
+    pess: 0.05
+    base: 0.02
+    opt: 0.005
+    source: ASSUMPTION
+  stock_sync_error:          # share of reserved orders that fail because stock is out of sync:
+    pess: 0.06               # double orders (technical) or UMKM forgot to update stock (operational)
+    base: 0.03
+    opt: 0.01
+    source: ASSUMPTION
+  security_incident_prob_annual:   # chance per year of a data / account security incident
+    pess: 0.15
+    base: 0.05
+    opt: 0.02
+    source: ASSUMPTION
+  security_user_loss:        # share of active students who leave after such an incident
+    pess: 0.40
+    base: 0.25
+    opt: 0.10
+    source: ASSUMPTION
+  # --- Operational ---
+  foodsafety_incident_prob_annual: # chance per year of a food-safety / spoilage incident
+    pess: 0.20
+    base: 0.08
+    opt: 0.02
+    source: ASSUMPTION
+  foodsafety_user_loss:      # share of active students lost after such an incident
+    pess: 0.50
+    base: 0.30
+    opt: 0.15
+    source: ASSUMPTION
+  fraud_dispute_rate:        # share of UMKM income lost to fake pickup codes / cash disputes
+    pess: 0.04
+    base: 0.015
+    opt: 0.005
+    source: ASSUMPTION
+  umkm_monthly_churn:        # share of partner UMKM that drop out each month
+    pess: 0.05
+    base: 0.02
+    opt: 0.01
+    source: ASSUMPTION
+  # --- Project ---
+  launch_delay_months:       # slip of Live Pilot start (Build overrun, Play Store review); benefits
+    pess: 2                  # start later but the RAB run costs continue (end date fixed 28 Des 2026)
+    base: 0.5
+    opt: 0
+    source: ASSUMPTION
+  build_overrun:             # multiplier on BUILD-phase RAB cost (Rp270,1 jt; scope creep, vendor change request)
+    pess: 1.20               # > 1.205 would exhaust the 10% contingency (Rp55,4 jt) on its own
+    base: 1.05
+    opt: 1.00
+    source: ASSUMPTION
+  run_cost_factor:           # multiplier on RUN-phase RAB cost (Rp284,3 jt; AWS usage, field ops, marketing)
+    pess: 1.20
+    base: 1.00
+    opt: 0.95
+    source: ASSUMPTION
+  fx_factor:                 # USD/IDR vs RAB rate Rp18.354 on USD-priced items (AWS, Maps, Figma, GitHub, Jira)
+    pess: 1.15
+    base: 1.00
+    opt: 0.95
+    source: ASSUMPTION
+  post_handover_availability_drop:  # availability lost from t=3 when vendor moves from full team to SLA on-call
+    pess: 0.05
+    base: 0.01
+    opt: 0.0
+    source: ASSUMPTION
+
+  # ---------- Student budget ----------
+  replace_share:             # alpha: share of orders that REPLACE a meal bought anyway
+    pess: 0.50
+    base: 0.70
+    opt: 0.85
+    source: SURVEY-TODO
+  food_budget:               # B: monthly food budget per student (Rp)
+    pess: 1000000
+    base: 1000000
+    opt: 1000000
+    source: SURVEY-TODO
+
+  # ---------- Adoption curve (logistic) ----------
+  growth_rate:               # r: steepness of the S-curve (per month)
+    pess: 0.30
+    base: 0.50
+    opt: 0.80
+    source: ASSUMPTION
+  midpoint_month:            # t0: month when students reach 50% of saturation
+    pess: 8
+    base: 6
+    opt: 4
+    source: ASSUMPTION
+  umkm_lead_months: 2        # UMKM join this many months BEFORE the student curve (fixed)
+
+  # ---------- Environment ----------
+  portion_weight_kg:         # m: weight of one portion (kg)
+    pess: 0.30
+    base: 0.35
+    opt: 0.40
+    source: SURVEY-TODO
+  emission_factor:           # EF: kg CO2e per kg of food waste avoided
+    pess: 1.9
+    base: 2.5
+    opt: 3.2
+    source: "https://www.unep.org/pt-br/node/6225, https://gggi.org/sustainable-food-waste-management-contributes-to-low-carbon-development-in-indonesia/"
+  carbon_price:              # Rp per kg CO2e, used only to monetise CO2 in SROI
+    pess: 0
+    base: 58
+    opt: 100
+    source: "https://www.kabarbursa.com/carbon-trading/antara-greenomics-atau-greenwashing-tantangan-pasar-karbon-di-indonesia, https://www.kabarbursa.com/market-hari-ini/perdagangan-karbon-di-indonesia-tunjukkan-tanda-optimis"
+
+  # ---------- Feature hook (0 = feature absent; set by features.py) ----------
+  resale_share: 0.0          # share of no-show portions re-listed and sold again
+  # ---------- Scale costs not in the RAB (RAB is sized for 10 UMKM) ----------
+  onboarding_cost_per_umkm:  # Rp per UMKM onboarded beyond the RAB's 10
+    pess: 800000
+    base: 500000
+    opt: 300000
+    source: ASSUMPTION
+  variable_cost_per_order:   # Rp per completed order: extra AWS, OTP, notifications
+    pess: 60
+    base: 30
+    opt: 15
+    source: ASSUMPTION
+  # ---------- Program cost (funder view) ----------
+  # Costs come from the RAB, line by line, via rab_costs.py (Build at t=0, Run t=1..12).
+  discount_rate_annual: 0.10 # for NPV (fixed)
+
+# Monte Carlo settings
+montecarlo:
+  runs: 10000
+  seed: 67
+
+risk_register:
+  - {id: R-T1, category: Technical,   name: "Aplikasi tidak tersedia / katalog lambat", params: [app_availability], likelihood: 3}
+  - {id: R-T2, category: Technical,   name: "Gangguan jaringan di kasir", params: [txn_failure], likelihood: 3}
+  - {id: R-T3, category: Technical,   name: "Pesanan ganda / stok tidak sinkron", params: [stock_sync_error], likelihood: 3}
+  - {id: R-T4, category: Technical,   name: "Insiden keamanan data atau akun", params: [security_incident_prob_annual, security_user_loss], likelihood: 2}
+  - {id: R-O1, category: Operational, name: "Pembeli tidak datang (no-show)", params: [no_show], likelihood: 4}
+  - {id: R-O2, category: Operational, name: "Penjual membatalkan pesanan", params: [seller_cancel], likelihood: 3}
+  - {id: R-O3, category: Operational, name: "Insiden keamanan pangan", params: [foodsafety_incident_prob_annual, foodsafety_user_loss], likelihood: 2}
+  - {id: R-O4, category: Operational, name: "Kode palsu / sengketa uang tunai", params: [fraud_dispute_rate], likelihood: 2}
+  - {id: R-O5, category: Operational, name: "UMKM mitra berhenti", params: [umkm_monthly_churn], likelihood: 3}
+  - {id: R-P1, category: Project,     name: "Live Pilot / Go-Live terlambat", params: [launch_delay_months], likelihood: 4}
+  - {id: R-P2, category: Project,     name: "Biaya fase Build membengkak", params: [build_overrun], likelihood: 3}
+  - {id: R-P3, category: Project,     name: "Transisi vendor ke SLA melemahkan dukungan", params: [post_handover_availability_drop], likelihood: 3}
+  - {id: R-B1, category: Business,    name: "Adopsi mahasiswa rendah", params: [adoption_max], likelihood: 3}
+  - {id: R-B2, category: Business,    name: "Frekuensi pesanan per mahasiswa rendah", params: [orders_per_user_month], likelihood: 3}
+  - {id: R-B3, category: Business,    name: "Mitra UMKM terlalu sedikit", params: [umkm_max], likelihood: 3}
+  - {id: R-B4, category: Business,    name: "Biaya fase Run lebih tinggi dari RAB", params: [run_cost_factor], likelihood: 3}
+  - {id: R-B5, category: Business,    name: "Rupiah melemah terhadap USD", params: [fx_factor], likelihood: 3}
