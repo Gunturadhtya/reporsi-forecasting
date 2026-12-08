@@ -31,6 +31,7 @@ RISK_IDEAL = {
     "foodsafety_incident_prob_annual": 0.0, "foodsafety_user_loss": 0.0,
     "launch_delay_months": 0.0, "build_overrun": 1.0, "run_cost_factor": 1.0,
     "fx_factor": 1.0, "post_handover_availability_drop": 0.0,
+    "rumor_prob_annual": 0.0,
     "no_show": 0.0, "seller_cancel": 0.0,
 }
 
@@ -90,6 +91,10 @@ def sample_params(raw, n, seed):
                 p[k] = np.full((n, 1), float(mode))
             else:
                 p[k] = rng.triangular(lo, mode, hi, size=(n, 1))
+    # Reuse event draws when comparing features on the same simulated population.
+    if "public_escalation" in p:
+        for key in ("food_draw", "public_draw", "rumor_draw"):
+            p[key] = rng.random((n, 1))
     return p
 
 # ---------------------------------------------------------------------
@@ -122,7 +127,40 @@ def trust_factor(t_live, prob_annual, loss):
     return 1.0 - happened * loss
 
 
-def adoption(p, t):
+def first_event(t_live, annual_prob, draw=None):
+    """Monthly probability mass, or a single realized event for each MC run."""
+    cumulative = 1 - (1 - annual_prob) ** (t_live / 12)
+    if draw is not None:
+        cumulative = (draw < cumulative).astype(float)
+    return np.diff(cumulative, axis=1, prepend=0.0)
+
+
+def reputation(p, t):
+    """Dependent public escalation and an independent unverified rumor channel."""
+    _, _, t_live = timeline(p, t)
+    food = first_event(t_live, p["foodsafety_incident_prob_annual"], p.get("food_draw"))
+    rumor = first_event(t_live, p.get("rumor_prob_annual", 0), p.get("rumor_draw"))
+    escalation = p.get("public_escalation", 0)
+    if "public_draw" in p:
+        escalation = p["public_draw"] < escalation
+    public = food * escalation
+    decay = 0.5 ** (1 / p.get("reputation_half_life", 2))
+    def lingering(events):
+        result = events.copy()
+        for month in range(1, events.shape[1]):
+            result[:, month:month+1] += result[:, month-1:month] * decay
+        return result
+
+    direct = p["foodsafety_user_loss"]
+    social = p.get("social_reach", 0) * p.get("exposed_pause_share", 0)
+    # Escalation acts on buyers retained after the SAME food event.
+    retained = 1 - food.cumsum(axis=1) * direct - lingering(public) * (1-direct) * social
+    retained *= 1 - lingering(rumor) * social
+    cost = food * p.get("investigation_cost", 0) + (public + rumor) * p.get("communication_cost", 0)
+    return retained, food, public, rumor, cost
+
+
+def adoption(p, t, food_trust=None):
     """
     Active students U(t) and active UMKM M(t), including risk effects:
       - launch delay (project risk)
@@ -131,8 +169,10 @@ def adoption(p, t):
     UMKM join `umkm_lead_months` earlier than students (supply first).
     """
     t_eff, live, t_live = timeline(p, t)
+    if food_trust is None:
+        food_trust = reputation(p, t)[0]
     trust = (trust_factor(t_live, p["security_incident_prob_annual"], p["security_user_loss"])
-             * trust_factor(t_live, p["foodsafety_incident_prob_annual"], p["foodsafety_user_loss"]))
+             * food_trust)
     U = logistic(t_eff, p["students_in_radius"] * p["adoption_max"],
                  p["growth_rate"], p["midpoint_month"]) * live * trust
     M = (logistic(t_eff, p["umkm_max"], p["growth_rate"],
@@ -270,7 +310,7 @@ def npv_sroi(benefit, cost, build, t, rate):
     return pv_b - pv_c, pv_b / pv_c
 
 
-def roi(p, income, saving, co2_kg, t, completed=0.0):
+def roi(p, income, saving, co2_kg, t, completed=0.0, response_cost=0.0):
     """
     Funder view.  Costs: RAB Build cost x build_overrun (t = 0) + RAB Run cost
     per month (paid even during a launch delay; project end date is fixed).
@@ -279,7 +319,7 @@ def roi(p, income, saving, co2_kg, t, completed=0.0):
     Main result = 12 months (t=1..12); extended result = whole horizon (t=1..36).
     """
     cost, build = cost_schedule(p, t)
-    cost = cost + variable_cost(p, t, completed)
+    cost = cost + variable_cost(p, t, completed) + response_cost
     benefit = income + saving + co2_kg * p["carbon_price"]
     H = p["horizon"]
     npv12, sroi12 = npv_sroi(benefit[:, :H], cost[:, :H], build, t[:, :H],
@@ -297,16 +337,22 @@ def simulate(p):
     T = p["horizon"] + p.get("extension", 0)
     t = np.arange(1, T + 1)[None, :].astype(float)       # months 1..T
 
-    U, M = adoption(p, t)
+    trust, food, public, rumor, response_cost = reputation(p, t)
+    U, M = adoption(p, t, trust)
+    live_days = timeline(p, t)[1] * p["operating_days"]
+    hold = np.minimum(p.get("listing_hold_days", 0), live_days) / p["operating_days"]
+    M = M - food * np.minimum(M, hold)
     lam = demand(p, U, M, t)
     reserved, completed, listed = sales(p, M, lam)
     income, cost_recovery = umkm_income(p, completed, listed)
     saving, extra, per_student, eff = student_saving(p, completed, U)
     kg, co2 = waste(p, completed)
-    finance = roi(p, income, saving, co2, t, completed)
+    finance = roi(p, income, saving, co2, t, completed, response_cost)
 
     out = {
         "month": np.broadcast_to(t, U.shape),
+        "food_event": food, "food_escalation": public, "independent_rumor": rumor,
+        "response_cost_rp": response_cost,
         "active_students": U, "active_umkm": M,
         "demand_per_umkm_day": lam,
         "portions_listed": listed, "portions_reserved": reserved,
@@ -358,6 +404,7 @@ def headline(out):
         "portions_completed_total": c["portions_completed"].sum(axis=1),
         "waste_avoided_kg_total": waste_total,
         "co2e_avoided_kg_total": c["co2e_kg"].sum(axis=1),
+        "response_cost_total_rp": c["response_cost_rp"].sum(axis=1),
         # 4.4 funder
         "build_cost_rp": out["_fixed_cost"],
         "run_cost_rp": run_cost,

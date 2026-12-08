@@ -120,6 +120,15 @@ params:
     base: 0.08
     opt: 0.02
     source: ASSUMPTION
+  # Asumsi pilot; peluang kondisional dihitung per insiden, biaya per kejadian.
+  public_escalation: {pess: 0.70, base: 0.35, opt: 0.10, source: ASSUMPTION}
+  rumor_prob_annual: {pess: 0.15, base: 0.05, opt: 0.01, source: ASSUMPTION}
+  social_reach: {pess: 0.75, base: 0.50, opt: 0.20, source: ASSUMPTION}
+  exposed_pause_share: {pess: 0.60, base: 0.40, opt: 0.15, source: ASSUMPTION}
+  reputation_half_life: {pess: 4, base: 2, opt: 1, source: ASSUMPTION}  # bulan
+  listing_hold_days: {pess: 14, base: 7, opt: 2, source: ASSUMPTION}  # satu mitra
+  investigation_cost: {pess: 3500000, base: 1500000, opt: 500000, source: ASSUMPTION}
+  communication_cost: {pess: 2500000, base: 1000000, opt: 250000, source: ASSUMPTION}
   foodsafety_user_loss:      # share of active students lost after such an incident
     pess: 0.50
     base: 0.30
@@ -233,7 +242,7 @@ risk_register:
   - {id: R-T4, category: Technical,   name: "Insiden keamanan data atau akun", params: [security_incident_prob_annual, security_user_loss], likelihood: 2}
   - {id: R-O1, category: Operational, name: "Pembeli tidak datang (no-show)", params: [no_show], likelihood: 4}
   - {id: R-O2, category: Operational, name: "Penjual membatalkan pesanan", params: [seller_cancel], likelihood: 3}
-  - {id: R-O3, category: Operational, name: "Insiden keamanan pangan", params: [foodsafety_incident_prob_annual, foodsafety_user_loss], likelihood: 2}
+  - {id: R-O3, category: Operational, name: "Insiden keamanan pangan", params: [foodsafety_incident_prob_annual, foodsafety_user_loss, listing_hold_days, investigation_cost], likelihood: 2}
   - {id: R-O4, category: Operational, name: "Kode palsu / sengketa uang tunai", params: [fraud_dispute_rate], likelihood: 2}
   - {id: R-O5, category: Operational, name: "UMKM mitra berhenti", params: [umkm_monthly_churn], likelihood: 3}
   - {id: R-P1, category: Project,     name: "Live Pilot / Go-Live terlambat", params: [launch_delay_months], likelihood: 4}
@@ -244,3 +253,4 @@ risk_register:
   - {id: R-B3, category: Business,    name: "Mitra UMKM terlalu sedikit", params: [umkm_max], likelihood: 3}
   - {id: R-B4, category: Business,    name: "Biaya fase Run lebih tinggi dari RAB", params: [run_cost_factor], likelihood: 3}
   - {id: R-B5, category: Business,    name: "Rupiah melemah terhadap USD", params: [fx_factor], likelihood: 3}
+  - {id: R-B6, category: Business, name: "Keluhan pangan meluas atau rumor independen di media sosial", params: [public_escalation, rumor_prob_annual, social_reach, exposed_pause_share, reputation_half_life, communication_cost], likelihood: 2}

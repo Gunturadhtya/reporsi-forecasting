@@ -1,10 +1,10 @@
 outcome,probability
-NPV 12 bulan < 0,0.9995
-SROI 12 bulan < 1,0.9995
-SROI 36 bulan (ilustratif) < 1,0.1644
-Pilot t=1: transaksi selesai < 3 porsi,0.3526
+NPV 12 bulan < 0,0.9997
+SROI 12 bulan < 1,0.9997
+SROI 36 bulan (ilustratif) < 1,0.1838
+Pilot t=1: transaksi selesai < 3 porsi,0.3516
 UMKM aktif t=12 < 5,0.0
-Sell-through t=12 < 40%,0.4188
-Efisiensi anggaran mahasiswa t=12 < 1%,0.0315
+Sell-through t=12 < 40%,0.4239
+Efisiensi anggaran mahasiswa t=12 < 1%,0.0339
 Manfaat bulanan t=12 < biaya keberlanjutan pasca-proyek,0.0
-"Kontingensi 10% habis (biaya > RAB Rp609,9 jt)",0.5034
+"Kontingensi 10% habis (biaya > RAB Rp609,9 jt)",0.5114
